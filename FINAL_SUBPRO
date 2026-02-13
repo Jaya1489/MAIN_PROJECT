@@ -1,0 +1,14 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUBPRO.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       LINKAGE SECTION.
+       01 L-POLICY-ID PIC X(5).
+       01 L-POLICY-NUM PIC 9(10).
+       01 L-POLICY-CODE PIC X(10).
+       PROCEDURE DIVISION USING L-POLICY-ID, L-POLICY-NUM,
+                                L-POLICY-CODE.
+                    MOVE L-POLICY-ID(1:1)     TO L-POLICY-CODE(1:1)
+                    MOVE L-POLICY-NUM(2:9)    TO L-POLICY-CODE(2:9)
+                   GOBACK.
+

@@ -1,0 +1,394 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAINPGM.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+            SELECT TI001-INFILE ASSIGN DD1
+            ORGANIZATION IS SEQUENTIAL
+            ACCESS IS SEQUENTIAL
+            FILE STATUS IS WS-FS1.
+            SELECT TO001-ERRFILE ASSIGN DD2
+            ORGANIZATION IS SEQUENTIAL
+            ACCESS MODE IS SEQUENTIAL
+            FILE STATUS IS WS-FS2.
+            SELECT TO001-OUTFILE1 ASSIGN DD3
+            ORGANIZATION IS INDEXED
+            ACCESS MODE IS SEQUENTIAL
+            RECORD KEY IS K-HID
+            FILE STATUS IS WS-FS3.
+            SELECT TO001-OUTFILE2 ASSIGN DD4
+            ORGANIZATION IS SEQUENTIAL
+            ACCESS MODE IS SEQUENTIAL
+            FILE STATUS IS WS-FS4.
+       DATA DIVISION.
+       FILE SECTION.
+       FD TI001-INFILE.
+       01 INREC.
+          02 I-HOLDER-ID         PIC X(5).
+          02 F           PIC X.
+          02 I-HOLDER-NAME       PIC X(10).
+          02 F           PIC X.
+          02 I-STREET       PIC X(20).
+          02 F           PIC X.
+          02 I-CITY         PIC X(20).
+          02 F           PIC X.
+          02 I-STATE        PIC X(20).
+          02 F           PIC X.
+          02 I-PINCODE      PIC 9(6).
+          02 F           PIC X.
+          02 I-PHONE-NUM   PIC 9(10).
+          02 F           PIC X.
+          02 I-POLICY-NUM      PIC 9(10).
+          02 F           PIC X.
+          02 I-POLICY-AMT      PIC 9(10).
+          02 F           PIC X.
+          02 I-AGENT-CODE    PIC X(5).
+          02 F           PIC X.
+          02 I-POLICY-ID       PIC X(5).
+          02 F           PIC X.
+          02 I-POLICY-CODE     PIC X(10).
+          02 F           PIC X(18).
+       FD TO001-ERRFILE.
+       01 ERRREC.
+          02 E-HOLDER-ID         PIC X(5).
+          02 F           PIC X.
+          02 E-HOLDER-NAME       PIC X(10).
+          02 F           PIC X.
+          02 E-STREET       PIC X(20).
+          02 F           PIC X.
+          02 E-CITY         PIC X(20).
+          02 F           PIC X.
+          02 E-STATE        PIC X(20).
+          02 F           PIC X.
+          02 E-PINCODE      PIC 9(6).
+          02 F           PIC X.
+          02 E-PHONE-NUM   PIC 9(10).
+          02 F           PIC X.
+          02 E-POLICY-NUM      PIC 9(10).
+          02 F           PIC X.
+          02 E-POLICY-AMT      PIC 9(10).
+          02 F           PIC X.
+          02 E-AGENT-CODE    PIC X(5).
+          02 F           PIC X.
+          02 E-POLICY-ID       PIC X(5).
+          02 F           PIC X.
+          02 E-POLICY-CODE     PIC X(10).
+          02 F           PIC X.
+          02 ERR-MSG     PIC X(30).
+          02 F           PIC X(7).
+       FD TO001-OUTFILE1.
+       01 OUTREC1.
+          05 K-HID         PIC X(5).
+          05 FILLER           PIC X.
+          05 K-HNAME       PIC X(10).
+          05 FILLER           PIC X.
+          05 K-POLNUM     PIC 9(10).
+          05 FILLER           PIC X.
+          05 K-POLAMT     PIC 9(10).
+          05 FILLER           PIC X(42).
+       FD TO001-OUTFILE2.
+       01 OUTREC2.
+          02 O-HOLDER-ID         PIC X(5).
+          02 F           PIC X.
+          02 O-HOLDER-NAME       PIC X(10).
+          02 F           PIC X.
+          02 O-STREET       PIC X(20).
+          02 F           PIC X.
+          02 O-CITY         PIC X(20).
+          02 F           PIC X.
+          02 O-STATE        PIC X(20).
+          02 F           PIC X.
+          02 O-PINCODE      PIC 9(6).
+          02 F           PIC X.
+          02 O-PHONE-NUM   PIC 9(10).
+          02 F           PIC X.
+          02 O-POLICY-NUM      PIC 9(10).
+          02 F           PIC X.
+          02 O-POLICY-AMT      PIC 9(10).
+          02 F           PIC X.
+          02 O-AGENT-CODE    PIC X(5).
+          02 F           PIC X.
+          02 O-POLICY-ID       PIC X(5).
+          02 F           PIC X.
+          02 O-POLICY-CODE     PIC X(10).
+          02 F           PIC X(18).
+       WORKING-STORAGE SECTION.
+            EXEC SQL
+                INCLUDE HOLDDCL
+            END-EXEC.
+            EXEC SQL
+                INCLUDE SQLCA
+            END-EXEC.
+            EXEC SQL
+               DECLARE CUR1 CURSOR  FOR
+                 SELECT HOLDER_ID,HOLDER_NAME,STREET,CITY,STATE,
+                      PIN_CODE,PHN_NUM,POL_NUM,POL_AMT,
+                      AGNT_CODE,POLICY_ID,POLICY_CODE
+                      FROM HOLDER
+            END-EXEC.
+       01 WS-FS1   PIC 9(2).
+       01 WS-FS2   PIC 9(2).
+       01 WS-FS3   PIC 9(2).
+       01 WS-FS4   PIC 9(2).
+       01 WS-SQLCODE   PIC S9(3) SIGN LEADING SEPARATE.
+       PROCEDURE DIVISION .
+       0000-MAIN-PARA.
+            PERFORM 1000-OPEN-PARA THRU
+                    1000-OPEN-PARA-EXIT.
+            PERFORM 1100-READ-PARA THRU
+                    1100-READ-PARA-EXIT UNTIL WS-FS1 = 10.
+            PERFORM 2000-FETCH-PARA THRU
+                    2000-FETCH-PARA UNTIL SQLCODE = 100.
+            PERFORM 3000-CLOSE-PARA THRU
+                    3000-CLOSE-PARA-EXIT.
+            PERFORM 9000-TERM-PARA THRU
+                    9000-TERM-PARA-EXIT.
+       1000-OPEN-PARA.
+            OPEN INPUT TI001-INFILE
+           EVALUATE TRUE
+                WHEN WS-FS1 = 0
+                      DISPLAY 'OPEN TI001-INFILE SUCCESS'
+                WHEN OTHER
+                      DISPLAY 'OPEN TI001-INFILE ERROR' WS-FS1
+                      STOP RUN
+           END-EVALUATE.
+            OPEN OUTPUT TO001-ERRFILE
+           EVALUATE TRUE
+                WHEN WS-FS2  = 0
+                      DISPLAY 'OPEN TO001-ERRFILE SUCCESS'
+                WHEN OTHER
+                      DISPLAY 'OPEN TO001-ERRFILE ERROR' WS-FS2
+                      STOP RUN
+           END-EVALUATE.
+            OPEN OUTPUT TO001-OUTFILE1
+           EVALUATE TRUE
+                WHEN WS-FS3  = 0
+                      DISPLAY 'OPEN TO001-OUTFILE1 SUCCESS'
+                WHEN OTHER
+                      DISPLAY 'OPEN TO001-OUTFILE2 ERROR' WS-FS3
+                      STOP RUN
+           END-EVALUATE.
+            OPEN OUTPUT TO001-OUTFILE2
+           EVALUATE TRUE
+                WHEN WS-FS4  = 0
+                      DISPLAY 'OPEN TO001-OUTFILE2 SUCCESS'
+                WHEN OTHER
+                      DISPLAY 'OPEN TO001-OUTFILE2 ERROR' WS-FS4
+                      STOP RUN
+           END-EVALUATE.
+           EXEC SQL
+               OPEN CUR1
+           END-EXEC.
+           MOVE SQLCODE TO WS-SQLCODE.
+           EVALUATE TRUE
+                WHEN SQLCODE = 0
+                      DISPLAY 'OPEN  CUR SUCCESS'
+                WHEN OTHER
+                      DISPLAY 'OPEN CUR ERROR' WS-SQLCODE
+           END-EVALUATE.
+       1000-OPEN-PARA-EXIT.
+            EXIT.
+       1100-READ-PARA.
+            READ TI001-INFILE.
+            EVALUATE TRUE
+                WHEN WS-FS1 = 0
+                      DISPLAY 'READ TI001-INFILE SUCCESS'
+                      PERFORM 1200-VALIDATE-PARA THRU
+                              1200-VALIDATE-PARA-EXIT
+                WHEN WS-FS1 = 10
+                     DISPLAY "END"
+                     CONTINUE
+                WHEN OTHER
+                      DISPLAY 'READ TI001-INFILE ERROR' WS-FS1
+            END-EVALUATE.
+       1100-READ-PARA-EXIT.
+            EXIT.
+       1200-VALIDATE-PARA.
+            EVALUATE TRUE
+                WHEN I-HOLDER-ID NOT = SPACES
+                     AND I-HOLDER-NAME NOT = SPACES
+                     AND I-STREET NOT = SPACES
+                     AND I-CITY  NOT = SPACES
+                     AND I-STATE  NOT = SPACES
+                     AND I-PINCODE IS NUMERIC
+                     AND I-PHONE-NUM IS NUMERIC
+                     AND I-POLICY-NUM IS NUMERIC
+                     AND I-POLICY-AMT IS NUMERIC
+                     CALL 'SUBPRO' USING I-POLICY-NUM
+                                         I-POLICY-ID
+                                         I-POLICY-CODE
+                       DISPLAY "VALID SUCCESS"
+                       DISPLAY INREC
+                       PERFORM 1300-INSERT-PARA THRU
+                               1300-INSERT-PARA-EXIT
+                       PERFORM 1400-WRITE-PARA THRU
+                               1400-WRITE-PARA-EXIT
+                WHEN OTHER
+                     DISPLAY "VALID FAILED"
+                     DISPLAY INREC
+                     PERFORM 1500-ERR-PARA THRU
+                             1500-ERR-PARA-EXIT
+      *              STOP RUN
+            END-EVALUATE.
+       1200-VALIDATE-PARA-EXIT.
+            EXIT.
+       1300-INSERT-PARA.
+           MOVE I-HOLDER-ID TO HV-HOLDER-ID.
+           MOVE I-HOLDER-NAME TO HV-HOLDER-NAME.
+           MOVE I-STREET TO HV-STREET.
+           MOVE I-CITY TO HV-CITY
+           MOVE I-STATE TO HV-STATE
+           MOVE I-PINCODE   TO HV-PIN-CODE
+           MOVE I-PHONE-NUM TO HV-PHN-NUM
+           MOVE I-POLICY-NUM TO HV-POL-NUM
+           MOVE I-POLICY-AMT TO HV-POL-AMT
+           MOVE I-AGENT-CODE TO HV-AGNT-CODE
+           MOVE I-POLICY-ID TO HV-POLICY-ID
+           MOVE I-POLICY-CODE TO HV-POLICY-CODE
+           EXEC SQL
+              INSERT INTO HOLDER VALUES(
+                :HV-HOLDER-ID,
+                :HV-HOLDER-NAME,
+                :HV-STREET,
+                :HV-CITY,
+                :HV-STATE,
+                :HV-PIN-CODE,
+                :HV-PHN-NUM,
+                :HV-POL-NUM,
+                :HV-POL-AMT,
+                :HV-AGNT-CODE,
+                :HV-POLICY-ID,
+                :HV-POLICY-CODE)
+           END-EXEC.
+           MOVE SQLCODE TO WS-SQLCODE
+                 EVALUATE TRUE
+                   WHEN SQLCODE = 0
+                        DISPLAY " INSERT SUCCESS "
+                   WHEN OTHER
+                        DISPLAY "INSERT FAILED " WS-SQLCODE
+      *                 STOP RUN
+                 END-EVALUATE.
+       1300-INSERT-PARA-EXIT.
+            EXIT.
+       1400-WRITE-PARA.
+            MOVE SPACES TO OUTREC1.
+            MOVE I-HOLDER-ID TO K-HID
+            MOVE I-HOLDER-NAME TO K-HNAME
+            MOVE I-POLICY-NUM TO K-POLNUM
+            MOVE I-POLICY-AMT TO K-POLAMT
+            WRITE OUTREC1.
+                 EVALUATE TRUE
+                     WHEN WS-FS3 = 0
+                          DISPLAY "WRITE TO001-OUTFILE1 SUCCESS"
+                     WHEN OTHER
+                          DISPLAY "WRITE TO001-OUTFILE2 ERROR" WS-FS3
+                          STOP RUN
+                 END-EVALUATE.
+                PERFORM 1450-WRITE-OUT-PARA THRU
+                        1450-WRITE-OUT-PARA-EXIT.
+       1400-WRITE-PARA-EXIT.
+            EXIT.
+       1450-WRITE-OUT-PARA.
+            MOVE I-HOLDER-ID TO O-HOLDER-ID.
+            MOVE I-HOLDER-NAME TO O-HOLDER-NAME.
+            MOVE I-STREET TO O-STREET.
+            MOVE I-CITY TO O-CITY.
+            MOVE I-STATE TO O-STATE.
+            MOVE I-PINCODE   TO O-PINCODE.
+            MOVE I-PHONE-NUM TO O-PHONE-NUM.
+            MOVE I-POLICY-NUM TO O-POLICY-NUM.
+            MOVE I-POLICY-AMT TO O-POLICY-AMT.
+            MOVE I-AGENT-CODE TO O-AGENT-CODE.
+            MOVE I-POLICY-ID TO O-POLICY-ID .
+            MOVE I-POLICY-CODE TO O-POLICY-CODE.
+            WRITE OUTREC2.
+            EVALUATE TRUE
+                 WHEN WS-FS4  = 0
+                       DISPLAY 'WRITE TO001-OUTFILE2 SUCCESS'
+                 WHEN OTHER
+                       DISPLAY 'WRITE TO001-OUTFILE2 ERROR' WS-FS4
+                       STOP RUN
+            END-EVALUATE.
+       1450-WRITE-OUT-PARA-EXIT.
+            EXIT.
+       1500-ERR-PARA.
+            MOVE INREC TO ERRREC.
+            EVALUATE TRUE
+               WHEN I-HOLDER-ID = SPACES
+                  MOVE "HOLDER ID CONTAINS SPACES" TO ERR-MSG
+               WHEN I-HOLDER-NAME = SPACES
+                  MOVE "HOLDER NAME CONTAINS SPACES" TO ERR-MSG
+               WHEN I-STREET = SPACES
+                  MOVE "STREET NAME IS NOT VALID" TO ERR-MSG
+               WHEN I-CITY = SPACES
+                  MOVE "CITY NAME IS NOT VALID" TO ERR-MSG
+               WHEN I-STATE = SPACES
+                  MOVE "STATE NAME IS NOT VALID" TO ERR-MSG
+               WHEN I-PINCODE NOT NUMERIC
+                  MOVE "PINCODE IS NOT NUMERIC" TO ERR-MSG
+               WHEN I-PHONE-NUM NOT NUMERIC
+                  MOVE "PHONE NUMBER IS NOT NUMERIC" TO ERR-MSG
+               WHEN I-POLICY-NUM NOT NUMERIC
+                  MOVE "POLICY NUMBER IS NOT NUMERIC" TO ERR-MSG
+               WHEN I-POLICY-AMT NOT NUMERIC
+                  MOVE "POLICY NUMBER IS NOT NUMERIC" TO ERR-MSG
+               WHEN I-AGENT-CODE = SPACES
+                  MOVE "AGENT CODE IS NOT VALID" TO ERR-MSG
+               WHEN I-POLICY-ID = SPACES
+                  MOVE "POLICY ID IS NOT VALID" TO ERR-MSG
+               WHEN I-POLICY-CODE = SPACES
+                  MOVE "POLICY CODE IS NOT VALID" TO ERR-MSG
+               WHEN OTHER
+                  MOVE "OTHER ERROR" TO ERR-MSG
+            END-EVALUATE.
+            WRITE ERRREC.
+               EVALUATE TRUE
+                WHEN WS-FS2  = 0
+                     DISPLAY 'WRTIE TO001-ERRFILE SUCCESS'
+                WHEN OTHER
+                     DISPLAY 'WRITE TO001-ERRFILE ERROR' WS-FS2
+      *              STOP RUN
+               END-EVALUATE.
+       1500-ERR-PARA-EXIT.
+            EXIT.
+       2000-FETCH-PARA.
+            EXEC SQL
+               FETCH CUR1 INTO
+                 :HV-HOLDER-ID,
+                 :HV-HOLDER-NAME,
+                 :HV-STREET,
+                 :HV-CITY,
+                 :HV-STATE,
+                 :HV-PIN-CODE,
+                 :HV-PHN-NUM,
+                 :HV-POL-NUM,
+                 :HV-POL-AMT,
+                 :HV-AGNT-CODE,
+                 :HV-POLICY-ID,
+                 :HV-POLICY-CODE
+            END-EXEC.
+       2000-FETCH-PARA-EXIT.
+            EXIT.
+       3000-CLOSE-PARA.
+            CLOSE TI001-INFILE.
+            CLOSE TO001-ERRFILE.
+            CLOSE TO001-OUTFILE1.
+            CLOSE TO001-OUTFILE2.
+            EXEC SQL
+                CLOSE CUR1
+            END-EXEC.
+            EVALUATE TRUE
+            WHEN WS-FS1 = 0 AND WS-FS2 = 0 AND WS-FS3 = 0
+                 AND WS-FS4 = 0
+                 DISPLAY 'CLOSE SUCCESS'
+            WHEN OTHER
+                 DISPLAY 'CLOSE ERROR'
+                 STOP RUN
+            END-EVALUATE.
+       3000-CLOSE-PARA-EXIT.
+            EXIT.
+       9000-TERM-PARA.
+            EXIT.
+       9000-TERM-PARA-EXIT.
+            STOP RUN.
+

@@ -1,0 +1,230 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. REPO.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT TO001-FPDR ASSIGN TO DD1
+                  ORGANIZATION IS SEQUENTIAL
+                  ACCESS MODE  IS SEQUENTIAL
+                  FILE STATUS  IS WS-FS1.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  TO001-FPDR
+           RECORD CONTAINS 80 CHARACTERS.
+       01  TO001-FPDR-REC              PIC X(80).
+       WORKING-STORAGE SECTION.
+       01  WSH-LINE-COUNT              PIC 9(02) VALUE 0.
+       01  WSH-PAGE-NUMBER             PIC 9(03) VALUE 1.
+       01  WSH-REPORT-ID               PIC X(04) VALUE '1022'.
+       01  WSH-DATE-HOLD               PIC X(21).
+       01  WSH-CURRENT-DAY             PIC 9(02).
+       01  WSH-CURRENT-MONTH           PIC 9(02).
+       01  WSH-CURRENT-YEAR            PIC 9(04).
+       01  WSH-CURRENT-HH              PIC 9(02).
+       01  WSH-CURRENT-MM              PIC 9(02).
+       01  WSH-CURRENT-SS              PIC 9(02).
+       01  MAX-LINES-PER-PAGE          PIC 9(02) VALUE 11.
+       01  DISP-HOLDER-ID              PIC X(11).
+       01  DISP-HOLDER-NAME            PIC X(20).
+       01  DISP-POLICY-NUMBER          PIC X(11).
+       01  DISP-POLICY-AMOUNT          PIC Z(11).99.
+       01  WSH-DASH-LINE               PIC X(80) VALUE ALL '-'.
+       01  WS-SWITCH-VARIABLES.
+           05  WS-FS1                  PIC 9(02).
+               88  C-FST-FPDR-SUCC     VALUE 00.
+               88  C-FST-FPDR-EOF      VALUE 10.
+           EXEC SQL
+               INCLUDE SQLCA
+           END-EXEC.
+           EXEC SQL
+               INCLUDE HOLDDCL
+           END-EXEC.
+           EXEC SQL
+             DECLARE CUR1 CURSOR FOR
+               SELECT HOLDER_ID,
+                      HOLDER_NAME,
+                      POL_NUM,
+                      POL_AMT
+                 FROM HOLDER
+                 ORDER BY HOLDER_ID
+           END-EXEC.
+       PROCEDURE DIVISION.
+       0000-MAIN-PARA.
+           PERFORM 1000-INIT-PARA  THRU 1000-INIT-PARA-EXIT
+           PERFORM 2000-PROCESS-PARA THRU 2000-PROCESS-PARA-EXIT
+           PERFORM 9000-TERM-PARA  THRU 9000-TERM-PARA-EXIT.
+       1000-INIT-PARA.
+           MOVE FUNCTION CURRENT-DATE TO WSH-DATE-HOLD
+           MOVE WSH-DATE-HOLD(1:4)  TO WSH-CURRENT-YEAR
+           MOVE WSH-DATE-HOLD(5:2)  TO WSH-CURRENT-MONTH
+           MOVE WSH-DATE-HOLD(7:2)  TO WSH-CURRENT-DAY
+           MOVE WSH-DATE-HOLD(9:2)  TO WSH-CURRENT-HH
+           MOVE WSH-DATE-HOLD(11:2) TO WSH-CURRENT-MM
+           MOVE WSH-DATE-HOLD(13:2) TO WSH-CURRENT-SS.
+       1000-INIT-PARA-EXIT.
+           EXIT.
+       2000-PROCESS-PARA.
+           PERFORM 2100-OPEN-PARA
+              THRU 2100-OPEN-PARA-EXIT
+           PERFORM 2200-FETCH-PARA
+              THRU 2200-FETCH-PARA-EXIT
+              UNTIL SQLCODE = +100
+           PERFORM 2300-CLOSE-PARA  THRU 2300-CLOSE-PARA-EXIT.
+       2000-PROCESS-PARA-EXIT.
+           EXIT.
+       2100-OPEN-PARA.
+           OPEN OUTPUT TO001-FPDR
+           IF C-FST-FPDR-SUCC
+               PERFORM 2110-WRITE-HEADER
+                  THRU 2110-WRITE-HEADER-EXIT
+           END-IF
+           EXEC SQL
+               OPEN CUR1
+           END-EXEC.
+       2100-OPEN-PARA-EXIT.
+           EXIT.
+       2110-WRITE-HEADER.
+           DISPLAY ' ENTERED INTO WRITE-HEADER-PARA'
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+           SPACE SPACE SPACE SPACE SPACE SPACE SPACE
+              '                 TRAVEL INSURANCE DETAIL REPORT '
+                  DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING.
+           WRITE TO001-FPDR-REC
+           ADD 1 TO WSH-LINE-COUNT
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+              'USER ID : TECN106'
+              DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING.
+           WRITE TO001-FPDR-REC
+           ADD 1 TO WSH-LINE-COUNT
+
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+              'DATE : ' WSH-CURRENT-YEAR '-' WSH-CURRENT-MONTH
+                                    '-' WSH-CURRENT-DAY
+              SPACE SPACE SPACE SPACE SPACE SPACE SPACE SPACE
+              '                                 PAGE : '
+                                                WSH-PAGE-NUMBER
+              DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING.
+           WRITE TO001-FPDR-REC
+           ADD 1 TO WSH-LINE-COUNT
+
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+              'TIME : ' WSH-CURRENT-HH ':' WSH-CURRENT-MM ':'
+                                        WSH-CURRENT-SS
+              SPACE SPACE SPACE SPACE SPACE SPACE SPACE SPACE
+              '                                 REPORT ID:'
+                                                 WSH-REPORT-ID
+              DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING.
+           WRITE TO001-FPDR-REC
+           ADD 1 TO WSH-LINE-COUNT
+           PERFORM 2120-WRITE-COLUMN-HEADERS THRU 2120-HDR-EXIT.
+       2110-WRITE-HEADER-EXIT.
+           EXIT.
+       2211-PAGE-HEADER.
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+              SPACE SPACE SPACE SPACE SPACE SPACE SPACE SPACE
+              '                                              PAGE:'
+                                                      WSH-PAGE-NUMBER
+              DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING.
+           WRITE TO001-FPDR-REC
+           ADD 1 TO WSH-LINE-COUNT
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+              SPACE SPACE SPACE SPACE SPACE SPACE SPACE SPACE
+              '                                              REPORT ID:'
+                                                         WSH-REPORT-ID
+              DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING.
+           WRITE TO001-FPDR-REC
+           ADD 1 TO WSH-LINE-COUNT
+           PERFORM 2120-WRITE-COLUMN-HEADERS THRU 2120-HDR-EXIT.
+       2211-PAGE-HEADER-EXIT.
+           EXIT.
+       2120-WRITE-COLUMN-HEADERS.
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+             'HOLDER ID  ' SPACE
+             'HOLDER NAME         ' SPACE
+             'POLICY NO     ' SPACE
+             'POLICY AMT'
+             DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING
+           WRITE TO001-FPDR-REC
+           ADD 1 TO WSH-LINE-COUNT
+           MOVE WSH-DASH-LINE TO TO001-FPDR-REC
+           WRITE TO001-FPDR-REC
+           ADD 1 TO WSH-LINE-COUNT.
+       2120-HDR-EXIT.
+           EXIT.
+       2200-FETCH-PARA.
+           EXEC SQL
+               FETCH CUR1 INTO
+                    :HV-HOLDER-ID,
+                    :HV-HOLDER-NAME,
+                    :HV-POL-NUM,
+                    :HV-POL-AMT
+           END-EXEC
+           IF SQLCODE NOT = +100
+               PERFORM 2210-PROCESS-RECORD
+                  THRU 2210-PROCESS-RECORD-EXIT
+           END-IF.
+       2200-FETCH-PARA-EXIT.
+           EXIT.
+       2210-PROCESS-RECORD.
+           IF WSH-LINE-COUNT >= MAX-LINES-PER-PAGE
+               PERFORM 2220-WRITE-FOOTER THRU 2220-WRITE-FOOTER-EXIT
+               ADD 1 TO WSH-PAGE-NUMBER
+               MOVE 0 TO WSH-LINE-COUNT
+               PERFORM 2211-PAGE-HEADER
+                       THRU 2211-PAGE-HEADER-EXIT
+           END-IF.
+           MOVE HV-HOLDER-ID          TO DISP-HOLDER-ID
+           MOVE HV-HOLDER-NAME        TO DISP-HOLDER-NAME
+           MOVE HV-POL-NUM            TO DISP-POLICY-NUMBER
+           MOVE HV-POL-AMT       TO DISP-POLICY-AMOUNT
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+             DISP-HOLDER-ID     SPACE
+             DISP-HOLDER-NAME   SPACE
+             DISP-POLICY-NUMBER SPACE
+             DISP-POLICY-AMOUNT
+             DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING
+           WRITE TO001-FPDR-REC
+           ADD 1 TO WSH-LINE-COUNT.
+       2210-PROCESS-RECORD-EXIT.
+           EXIT.
+       2220-WRITE-FOOTER.
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+              ' -------------------- END OF PAGE -------------------- '
+              DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING
+           WRITE TO001-FPDR-REC.
+       2220-WRITE-FOOTER-EXIT.
+           EXIT.
+       2300-CLOSE-PARA.
+           EXEC SQL CLOSE CUR1    END-EXEC
+           MOVE SPACES TO TO001-FPDR-REC
+           STRING
+             ' *************** END OF REPORT ***************'
+             DELIMITED BY SIZE INTO TO001-FPDR-REC
+           END-STRING
+           WRITE TO001-FPDR-REC
+           CLOSE TO001-FPDR.
+       2300-CLOSE-PARA-EXIT.
+           EXIT.
+       9000-TERM-PARA.
+           STOP RUN.
+       9000-TERM-PARA-EXIT.
+           EXIT.
+
